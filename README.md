@@ -531,3 +531,205 @@ https://github.com/sc12595/Delilah_FER
 Delilah HSEmotion:
 
 https://github.com/sc12595/Delilah_HSEmotion
+
+
+
+
+
+## 21. Beelink Deployment — December 6, 2026
+
+The multimodal emotion recognition subsystem was
+successfully deployed on the Beelink MINI S running
+Ubuntu 24.04.
+
+The Windows implementation remains unchanged.
+
+### Hardware Configuration
+
+| Parameter | Configuration |
+|---|---|
+| Computer | Beelink MINI S |
+| Operating system | Ubuntu 24.04 |
+| Camera | External USB2.0 CAM1 |
+| Camera device | /dev/video0 |
+| Camera index | 0 |
+| Camera resolution | 640 x 480 |
+| Reported camera FPS | 30 |
+| Microphone | Linux default input device |
+| Voice output | Piper HFC Female |
+| ROS version | ROS 2 Jazzy |
+
+### Linux Implementation Files
+
+| File | Purpose |
+|---|---|
+| camera_test_linux.py | External USB camera verification |
+| delilah_multimodal_linux.py | Complete Linux application |
+| requirements_linux.txt | Linux Python dependencies |
+
+### Python Environment Architecture
+
+Three independent Python environments are used to
+prevent dependency conflicts.
+
+| Environment | Python | Purpose |
+|---|---|---|
+| delilah_multimodal | 3.14.7 | Vosk, HSEmotion and fusion |
+| delilah_tts | 3.12 | Persistent Piper TTS |
+| System Python | 3.12 | ROS 2 Jazzy communication |
+
+### Installation
+
+```bash
+conda create -n delilah_multimodal python=3.14.7 pip -y
+
+conda activate delilah_multimodal
+
+env -u PYTHONPATH python -m pip install -r requirements_linux.txt
+
+env -u PYTHONPATH python -m pip check
+```
+
+The Linux implementation reuses the existing Vosk model,
+Piper voice engine and ROS 2 publisher from Delilah_Audio.
+
+The Delilah_Audio repository and its downloaded models
+must be configured separately.
+
+### Expected Directory Structure
+
+```text
+Delilah_Project/
+    Delilah_Audio/
+        vosk-model-small-en-us-0.15/
+        piper_voices/
+        piper_voice.py
+        ros_publisher.py
+
+    Delilah_Multimodal/
+        delilah_multimodal_linux.py
+        fer_engine.py
+        emotion_fusion.py
+        requirements_linux.txt
+```
+
+### Running the Complete System
+
+```bash
+conda activate delilah_multimodal
+
+cd ~/Delilah_Project/Delilah_Multimodal
+
+env -u PYTHONPATH python delilah_multimodal_linux.py
+```
+
+The main application automatically launches the persistent
+Piper voice engine and invokes the ROS 2 publisher when
+a final emotion decision has been made.
+
+No separate manual launch of Piper is required.
+
+### ROS 2 Communication
+
+Topic: /target_object
+
+Message type: std_msgs/msg/String
+
+Supported target objects:
+
+- flower
+- tissue
+- candy
+- toy
+
+A target message is published only after an accepted
+final emotion decision.
+
+No target message is published while verbal confirmation
+is pending.
+
+The existing ROS 2 publisher requires an active subscriber.
+
+To monitor messages in a separate terminal:
+
+```bash
+source /opt/ros/jazzy/setup.bash
+
+ros2 topic echo /target_object std_msgs/msg/String
+```
+
+Successful publication of "flower" was verified during
+live multimodal testing on the Beelink.
+
+## 22. Beelink Experimental Results
+
+### Facial Recognition Inference
+
+| Measurement | Result |
+|---|---|
+| Initial synthetic-image inference | 71.77 ms |
+| First recorded live inference | 43.03 ms |
+| Typical live inference latency | Approximately 16–23 ms |
+| Maximum observed live inference | 54.47 ms |
+
+Inference measurements exclude camera capture and
+face detection processing.
+
+### Three-Second Majority Voting
+
+Seven facial observations were conducted on the Beelink.
+
+| Trial | Raw Predictions | Completed | Accepted | Vote Ratio | Final Result |
+|---|---:|---:|---:|---:|---|
+| Happiness | 10 | 6 | 6 | 100% | Happiness |
+| Sadness | 12 | 8 | 8 | 100% | Sadness |
+| Anger | 12 | 8 | 8 | 100% | Anger |
+| Neutral 1 | 9 | 3 | 3 | 100% | Uncertain |
+| Neutral 2 | 12 | 8 | 8 | 100% | Neutral |
+| No face | 0 | 0 | 0 | 0% | Uncertain |
+| Changing expressions | 12 | 8 | 3 | 37.5% | Uncertain |
+
+The algorithm successfully rejected observations with
+insufficient accepted predictions or insufficient
+voting agreement.
+
+During the anger test, the raw predictions consisted
+of 11 anger predictions and one disgust prediction.
+All eight completed stabilized predictions were anger.
+
+This demonstrates the ability of temporal averaging
+to suppress transient classification fluctuations.
+
+### Selected Algorithm Parameters
+
+The original Windows algorithm parameters were retained
+during Linux deployment.
+
+- Analysis interval: 0.2 seconds
+- Temporal averaging window: 5 samples
+- Expression confidence threshold: 50%
+- Facial observation duration: 3 seconds
+- Minimum accepted predictions: 5
+- Minimum voting ratio: 60%
+
+## 23. Updated Development Status
+
+- Windows multimodal prototype: Completed
+- Ubuntu deployment: Completed
+- External USB camera integration: Completed
+- HSEmotion CPU inference: Completed
+- Temporal averaging: Completed
+- Three-second majority voting: Completed
+- Multimodal decision logic: Completed
+- Persistent Piper integration: Completed
+- Actual ROS 2 publication: Verified for flower
+- Full ROS 2 scenario validation: Pending
+- Physical object retrieval: Pending
+- Complete teammate integration: Pending
+- Phase 5.10 quantitative evaluation: Deferred
+
+Formal performance evaluation and automatic CSV logging
+will be revisited during final report preparation.
+
+The existing working implementation will be preserved
+when developing the evaluation version.
